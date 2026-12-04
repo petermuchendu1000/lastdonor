@@ -128,7 +128,85 @@ removes the comment *body* while leaving the JSX braces, so the result is
 `"{ }"`. It now asserts the **claim** is gone, which is the property that
 matters. Same mistake as `docs/186` §6, one day later.
 
-## 5. Reported, NOT fixed
+## 5. `/newsletter` — it promised what it cannot send
+
+158 → **20 words**, 2,461 → **1,623px**. But length was the least of it.
+
+**[VERIFIED 2026-12-04, three facts in one chain]:**
+1. `send-newsletter` IS scheduled — `cron-schedule.ts:183-187`, `0 14 * * 4`,
+   14:00 UTC Thursday.
+2. It **refuses every run**: `send-newsletter/route.ts:55-66` returns
+   `skipped: true, sent: 0` when `MAILING_POSTAL_ADDRESS` is unset.
+3. That secret is **ABSENT** from production's **35** (`flyctl secrets list`).
+
+So the page's *"One email every Thursday"* named a cadence the job cannot keep
+— and contradicted the chip beside it, *"Only when there is something to
+say"*: a fixed schedule and no schedule, one screen apart.
+
+⛔ Worse, and the reason this is a claims defect and not a copy edit:
+
+- **A named endorsement.** *"Linda R., donor from Ohio"*, quoted saying she
+  *"got an update with receipts showing exactly how it was used"*. Nothing
+  substantiates her. ⚠️ **The file's own comment called it "a single real
+  testimonial" and "real donor voice"** — which is what made it worth checking
+  rather than reading past.
+- **An invented impact figure, labelled as real.** `'"47 donors raised $3,200
+  for Maria's family." Real numbers, real names'`. `docs/36` is this project's
+  recorded history of forged attribution about named people.
+- **"No spam or data selling"** — the same claim removed from `/register` the
+  same day, and `auth-screens-are-forms.test.ts` rule 3 sweeps all of `src/`
+  for it.
+- **A content spec (~50% / ~30% / ~20%)** for an email that has never been
+  sent.
+
+⚠️ The replacement line is **derived, not written**: the cron builds the email
+from ONE featured campaign plus an OPTIONAL recent impact, through `callAI`
+(`route.ts:108-131`). *"Updates about reviewed campaigns."* is what that
+supports — a subject, no frequency.
+
+✅ **A falsifier ran and narrowed the finding.** `src/components/homepage/`
+holds a file called `Testimonials.tsx`, which looked like the same problem at
+scale. It is **dead code** — never imported across all **1,117** tracked
+`.ts`/`.tsx` files, its only other mention being a comment — and despite the
+name it holds trust signals, not quotes. So the fabricated endorsement was
+confined to one page. ⛔ Reported, not deleted: removing dead code is outside
+this change.
+
+Held by `src/app/newsletter/newsletter-promises.test.ts` (6 tests): no
+cadence, no `<blockquote>`/`<figcaption>`/initialled-name attribution, no
+money figure as an example, an anti-vacuity rule that the page is still a
+subscribe form, and matcher controls. ⚠️ Rule 1 carries a **premise test** on
+the cron's refusal, so if the send stops being conditional the rule is
+re-decided rather than outliving its reason. 4/4 mutations fire (cadence,
+testimonial, money figure, deleted form) and the baseline restores.
+
+## 6. `/donate` — STOPPED, and this one is the owner's call
+
+**437 words, 4,375px** around a payment form: by word count the worst
+remaining action page. It is **not** the signup case, and it was not cut.
+
+Two blockers, both evidenced in source:
+
+1. The six-question FAQ feeds a **`FAQPage` JSON-LD** (`donate/page.tsx:157-165`).
+   `docs/61` records that this structured data, not the markup, is what earns
+   the rich result — so deleting the FAQ forfeits it.
+2. The *"does not sell or ship physical goods … no shipping charges, delivery
+   dates, returns, or product warranties"* language and the cancellation
+   sentence are **card-processor compliance phrasing**, not marketing.
+   Removing them could affect a payment account.
+
+Either is a product/compliance decision, which CLAUDE.md reserves to the owner
+and G13 reserves from me. ⚠️ Also, this environment's seeded fund is **USD →
+card**, while production's general fund is **KES** (`docs/147`) now routed to
+**Palpluss** (`docs/185`) — so the rail-dependent copy I can see here is not
+the copy production renders (L10). Measuring it properly needs a KES fixture.
+
+**What I would propose**, for a decision rather than action: keep both
+disclosures and the JSON-LD, and cut the two explanatory paragraphs above the
+form plus the duplicated "Your donation is protected" block, which repeats the
+FAQ.
+
+## 7. Reported, NOT fixed
 
 - **The sitewide footer is most of the remaining height on an auth screen** —
   1,836px total against a card that now fits a screen. It carries 20+ links, a
@@ -139,7 +217,7 @@ matters. Same mistake as `docs/186` §6, one day later.
   (*"campaigns you have supported and the updates you follow"*). It was not
   measured in this section; it is covered in its own.
 
-## 6. What was NOT checked
+## 8. What was NOT checked
 
 - No production anything: production is **v183** and carries none of this.
 - `next dev`, not a production build — its CSP differs by design (`docs/64`).
