@@ -15,7 +15,6 @@ import {
   XCircleIcon,
   EnvelopeIcon,
 } from '@heroicons/react/24/outline';
-import { ShieldCheckIcon } from '@heroicons/react/24/solid';
 import { PASSWORD_RULES, passwordSchema } from '@/lib/validators/user';
 
 /**
@@ -239,65 +238,10 @@ function RegisterForm() {
           )}
           <div className="text-center">
             <h1 className="font-display text-3xl font-bold tracking-tight text-card-foreground">
-              Create your free account
+              Create your account
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Takes under 30 seconds. No donation required.
-            </p>
           </div>
 
-          {/* Reciprocity: make the value of registering concrete up front. */}
-          <ul className="mt-6 space-y-2.5">
-            <li className="flex items-start gap-2.5 text-sm text-card-foreground">
-              <span>Track every donation and the impact it made.</span>
-            </li>
-            {/*
-              ⛔ Two promises removed, both unsubstantiated.
-
-              "Save campaigns and get updates as they close" named a feature
-              that does not exist: there is no saved-campaigns column in
-              `schema.ts` and no route for one. "One-tap checkout next time you
-              give" is not true either - neither donate form reads the session
-              (`MpesaDonationForm` initialises every field empty), and no saved
-              instrument exists on either rail.
-
-              CLAUDE.md: never add a claim the platform cannot substantiate.
-              What replaces them is what an account actually does. `docs/122`.
-            */}
-            <li className="flex items-start gap-2.5 text-sm text-card-foreground">
-              <span>Get campaign updates by email, and stop them whenever you want.</span>
-            </li>
-            {/*
-              ⛔ Was "Ask for your money back without digging out a receipt."
-
-              A benefit of REGISTERING that registering does not confer. There
-              is no donor-facing refund route - every one of them is under
-              `/api/v1/admin/` - and no refund control on any donor screen:
-              `refund` appears there only as the SQL filter `refunded = false`.
-              Account or not, a donor follows the same path, and
-              `/refund-policy` tells them to email support with "the donor
-              email address, donation date, campaign name, amount, and a short
-              explanation" - which is the receipt.
-
-              ⚠️ An admin CAN find a donation from the address alone
-              (`admin/donations/route.ts:46`, `ilike(donations.donorEmail)`),
-              so the effort the claim promises to save is real. What is false
-              is that an account saves it: a guest emails support exactly the
-              same way, and 1 of the 2 real donations this platform has taken
-              was a guest's. Making the claim true is a product decision
-              (a donor-facing refund request), not a copy edit.
-
-              This is the third of the three bullets; `docs/122` corrected the
-              other two and this one survived the same sweep. What replaces it
-              is account-only and verified: `SidebarShareButton.tsx:63` mints
-              an attributed `/s/<token>` only `if (isAuthenticated)`, and
-              `/dashboard/impact` reports what each link brought in
-              (`docs/57`, `docs/58`). `docs/127`.
-            */}
-            <li className="flex items-start gap-2.5 text-sm text-card-foreground">
-              <span>Share a campaign with your own link, and see what it raised.</span>
-            </li>
-          </ul>
 
           {error && (
             <div
@@ -430,11 +374,6 @@ function RegisterForm() {
             </Button>
           </form>
 
-          {/* Zero-Knowledge Proof: reduce FUD around email/privacy. */}
-          <p className="mt-5 flex items-start justify-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-teal" aria-hidden="true" />
-            <span>No spam. We&apos;ll never share or sell your email.</span>
-          </p>
         </div>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
