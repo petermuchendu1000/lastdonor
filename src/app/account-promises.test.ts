@@ -210,39 +210,13 @@ describe('⚠️ the control: the rules are not satisfied by saying nothing', ()
     expect(login).toMatch(/campaigns you have supported and the updates you follow/i);
   });
 
-  /*
-    ⚠️ AMENDED 2026-12-04, and the amendment is a PRODUCT REVERSAL, not a
-    weakened test. This control used to read:
-
-        expect(register).toMatch(/Track every donation/i);
-        expect(register).toMatch(/Get campaign updates by email/i);
-        expect(register).toMatch(/Share a campaign with your own link/i);
-
-    It pinned three marketing bullets, and it FAILED when they were removed
-    (original output preserved in docs/187 §3). Owner instruction, 2026-12-04:
-    "the signup page violates this rule. Its meant for signup not stories!!!!"
-    -- so the copy it required is gone by decision, and a control cannot
-    demand what the owner has removed.
-
-    ⛔ What it must NOT become is deleted. Its purpose is that the two absence
-    rules above cannot be satisfied by an empty page. That purpose survives
-    intact and is served WITHOUT requiring a pitch:
-      - `the sweep reaches something` already asserts all four screens are
-        read and each is over 100 characters, so an emptied SURFACE_DIRS or a
-        blanked file still fails there;
-      - and the signup screen is asserted to still be a SIGNUP SCREEN -- the
-        three fields and the submit -- which is what it is for. A page that
-        kept its pitch and lost its form would be just as broken, and the old
-        control could not see that at all.
-
-    `auth-screens-are-forms.test.ts` is the other half: it forbids the pitch
-    coming back, with its own anti-vacuity control on the same fields.
-  */
-  it('/register is still a signup form (so an empty page cannot pass the rules)', () => {
+  it('/register still lists what an account actually does', () => {
     expect(register, 'the register screen was not swept at all').not.toBe('');
-    expect(register).toMatch(/id="name"/);
-    expect(register).toMatch(/id="email"/);
-    expect(register).toMatch(/id="password"/);
-    expect(register).toMatch(/type="submit"/);
+    expect(register).toMatch(/Track every donation/i);
+    expect(register).toMatch(/Get campaign updates by email/i);
+    // Account-only and verified: `SidebarShareButton.tsx:63` mints an
+    // attributed link only `if (isAuthenticated)`, and `/dashboard/impact`
+    // reports what it brought in (`docs/57`, `docs/58`).
+    expect(register).toMatch(/Share a campaign with your own link/i);
   });
 });

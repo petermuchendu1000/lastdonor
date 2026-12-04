@@ -18,7 +18,6 @@
 import { describe, it, expect } from 'vitest';
 
 import {
-  PASSWORD_MIN_LENGTH,
   registerSchema,
   loginSchema,
   resetPasswordSchema,
@@ -107,28 +106,11 @@ describe('passwordSchema', () => {
     expect(passwordSchema.safeParse('').success).toBe(false);
   });
 
-  /**
-   * Derived from `PASSWORD_MIN_LENGTH`, not written out. These two assertions
-   * used to read "rejects 9-character password" / "accepts exactly 10", and the
-   * 9-character sample became VALID when the floor dropped to 6 (docs/186).
-   * Every sample satisfies all three character classes, so length is the only
-   * rule being measured.
-   */
-  const passwordOfLength = (n: number) => `Aa1${'b'.repeat(Math.max(0, n - 3))}`;
-
-  it('rejects a password one character below the minimum', () => {
-    const pw = passwordOfLength(PASSWORD_MIN_LENGTH - 1);
-    expect(pw).toHaveLength(PASSWORD_MIN_LENGTH - 1);
-    expect(passwordSchema.safeParse(pw).success).toBe(false);
+  it('rejects 9-character password (below min)', () => {
+    expect(passwordSchema.safeParse('Abcdefg1!').success).toBe(false);
   });
 
-  it('accepts a password of exactly the minimum length', () => {
-    const pw = passwordOfLength(PASSWORD_MIN_LENGTH);
-    expect(pw).toHaveLength(PASSWORD_MIN_LENGTH);
-    expect(passwordSchema.safeParse(pw).success).toBe(true);
-  });
-
-  it('still accepts a comfortably long password', () => {
+  it('accepts exactly 10 characters', () => {
     expect(passwordSchema.safeParse('Abcdefgh1!').success).toBe(true);
   });
 

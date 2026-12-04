@@ -18,12 +18,6 @@
  * the caller's own input rather than the state of someone else's account.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import {
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_RULES,
-  registerSchema as serverRegisterSchema,
-} from '@/lib/validators/user';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RegisterPage from '@/app/register/page';
@@ -208,16 +202,11 @@ describe('registration outcome is identical whether or not the address exists', 
 /**
  * Which state the live password checklist shows for one rule.
  *
- * The met/unmet signal is carried only by the class, so the class is what is
- * asserted.
- *
- * ⚠️ This comment used to say the password field "renders no `errors.password`
- * message at all (unlike name and email)", and that was true until 2026-12-03.
- * It does render one now (docs/186 §5): pointing this screen at the shared
- * `passwordSchema` brought `.max(128)` with it, which the local copy did not
- * have, so an over-long password would have been blocked client-side with every
- * rule green and nothing shown. The checklist is still the whole of the
- * per-RULE feedback, which is what this helper reads.
+ * Verified, not assumed: the password field renders no `errors.password`
+ * message at all (unlike name and email). This checklist, which updates as the
+ * user types and is re-rendered on submit, is the whole of the weak-password
+ * feedback, so it is what a test of that path has to read. The met/unmet
+ * signal is carried only by the class, so the class is what is asserted.
  */
 function passwordRuleState(label: string): 'met' | 'unmet' {
   return screen.getByText(label).className.includes('text-brand-green')
@@ -244,98 +233,17 @@ describe('genuinely invalid submissions still get a specific error', () => {
   it('refuses a weak password and still names the rule that failed', async () => {
     mockApi(CREATED_RESPONSE);
     render(<RegisterPage />);
-
-    // One character below the floor, and satisfying all three character
-    // classes, so exactly one rule is unmet. Both the sample and the label it
-    // asserts are DERIVED from the shared policy: this test used to submit
-    // `'short1A'` against the literal label 'At least 10 characters', and when
-    // the floor dropped to 6 (docs/186) that seven-character password became
-    // VALID — the page would have submitted and the test would have been
-    // measuring a successful registration while claiming to measure a refusal.
-    const lengthRule = PASSWORD_RULES[0];
-    const tooShort = `Aa1${'b'.repeat(PASSWORD_MIN_LENGTH - 1 - 3)}`;
-    expect(tooShort).toHaveLength(PASSWORD_MIN_LENGTH - 1);
-
-    await submitRegistration({ password: tooShort });
+    await submitRegistration({ password: 'short1A' });
 
     // Blocked before any request, so the page cannot have claimed to send mail.
     expect(calls).toHaveLength(0);
     expect(screen.queryByRole('heading', { name: 'Check your email' })).not.toBeInTheDocument();
 
-    // And the feedback is still per-rule, not a single generic refusal:
-    // EXACTLY ONE rule is unmet, and it is the length one.
-    //
-    // Asserted by property, not by copy. These three used to be the literal
-    // strings 'One uppercase letter' / 'One lowercase letter' / 'One digit', so
-    // rewording any of them failed this test — a MUST-PASS mutation row caught
-    // it (docs/160 §5.2, docs/163 §5.2). Reading the labels off PASSWORD_RULES
-    // also means a reordered or added rule needs no edit here.
-    const unmet = PASSWORD_RULES.filter((r) => passwordRuleState(r.label) === 'unmet');
-    expect(unmet.map((r) => r.label)).toEqual([lengthRule.label]);
-  });
-
-  /**
-   * The POSITIVE half, and the one that actually proves the floor moved: a
-   * password of exactly the minimum is accepted BY THE SCREEN, reaches the
-   * API verbatim, and is accepted by the SERVER's own schema.
-   *
-   * Refusing a 5-character password is not evidence that a 6-character one
-   * works — before this change the screen carried its own `.min(10)`, so it
-   * would have refused this password while `POST /api/auth/register` accepted
-   * it, and no request would have been made. Asserting both ends in one test is
-   * what makes "wired end-to-end" a measurement rather than a claim.
-   */
-  it('accepts a password of exactly the minimum and sends it to the API', async () => {
-    mockApi(CREATED_RESPONSE);
-    render(<RegisterPage />);
-
-    const atFloor = `Aa1${'b'.repeat(PASSWORD_MIN_LENGTH - 3)}`;
-    expect(atFloor).toHaveLength(PASSWORD_MIN_LENGTH);
-
-    await submitRegistration({ password: atFloor });
-    await screen.findByRole('status');
-
-    // The screen did not block it, and sent exactly what was typed.
-    expect(calls).toHaveLength(1);
-    expect(calls[0].url).toContain('/api/auth/register');
-    expect(calls[0].body.password).toBe(atFloor);
-
-    // Every rule reads met, so the checklist does not contradict the outcome.
-    expect(PASSWORD_RULES.filter((r) => !r.test(atFloor))).toEqual([]);
-
-    // And the SERVER would accept the very body that was sent. This is the
-    // client/server agreement the local duplicate schema used to break.
-    const server = serverRegisterSchema.safeParse(calls[0].body);
-    expect(server.success).toBe(true);
-  });
-
-  /**
-   * A password over the maximum is refused WITH A MESSAGE, not silently.
-   *
-   * This is the one behaviour change that came out of pointing the screen at
-   * the shared schema: `passwordSchema` carries `.max(PASSWORD_MAX_LENGTH)` and
-   * the local copy did not, so an over-long password went from "sent, and the
-   * server's message displayed" to "blocked client-side, every checklist rule
-   * green, nothing shown". The checklist has no maximum row to turn red, so the
-   * message is the only possible feedback (docs/186 §5).
-   */
-  it('refuses a password over the maximum with a visible message', async () => {
-    mockApi(CREATED_RESPONSE);
-    render(<RegisterPage />);
-
-    const tooLong = `Aa1${'b'.repeat(PASSWORD_MAX_LENGTH - 2)}`;
-    expect(tooLong.length).toBeGreaterThan(PASSWORD_MAX_LENGTH);
-
-    await submitRegistration({ password: tooLong });
-
-    // Blocked before any request...
-    expect(calls).toHaveLength(0);
-    // ...every checklist rule reads met, which is exactly why a message is
-    // required: there is no red row to explain the refusal.
-    expect(PASSWORD_RULES.filter((r) => !r.test(tooLong))).toEqual([]);
-    // ...and the user is told why.
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent ?? '').toMatch(new RegExp(String(PASSWORD_MAX_LENGTH)));
+    // And the feedback is still per-rule, not a single generic refusal.
+    expect(passwordRuleState('At least 10 characters')).toBe('unmet');
+    expect(passwordRuleState('One uppercase letter')).toBe('met');
+    expect(passwordRuleState('One lowercase letter')).toBe('met');
+    expect(passwordRuleState('One digit')).toBe('met');
   });
 
   it('rejects a missing name', async () => {

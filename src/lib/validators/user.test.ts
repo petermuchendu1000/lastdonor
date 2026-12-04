@@ -1,21 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  PASSWORD_MIN_LENGTH,
-  registerSchema,
-  loginSchema,
-  updateProfileSchema,
-} from '@/lib/validators/user';
-
-/**
- * A password of exactly `n` characters that satisfies every character class, so
- * length is the only rule under test in either direction.
- *
- * The boundary is DERIVED from `PASSWORD_MIN_LENGTH` rather than written out:
- * this test used to assert that `'Short1'` was rejected, and `'Short1'` is six
- * characters, so it became a VALID password the moment the floor dropped to 6
- * (docs/186) — a test pinning a number the schema had moved away from.
- */
-const passwordOfLength = (n: number) => `Aa1${'b'.repeat(Math.max(0, n - 3))}`;
+import { registerSchema, loginSchema, updateProfileSchema } from '@/lib/validators/user';
 
 describe('registerSchema', () => {
   const validInput = {
@@ -29,20 +13,9 @@ describe('registerSchema', () => {
     expect(result.success).toBe(true);
   });
 
-  it('rejects a password one character below the minimum length', () => {
-    const password = passwordOfLength(PASSWORD_MIN_LENGTH - 1);
-    // Asserted, not assumed: the helper must really produce that length, or
-    // this test would be measuring a password of some other size.
-    expect(password).toHaveLength(PASSWORD_MIN_LENGTH - 1);
-    const result = registerSchema.safeParse({ ...validInput, password });
+  it('rejects password shorter than 10 characters', () => {
+    const result = registerSchema.safeParse({ ...validInput, password: 'Short1' });
     expect(result.success).toBe(false);
-  });
-
-  it('accepts a password of exactly the minimum length', () => {
-    const password = passwordOfLength(PASSWORD_MIN_LENGTH);
-    expect(password).toHaveLength(PASSWORD_MIN_LENGTH);
-    const result = registerSchema.safeParse({ ...validInput, password });
-    expect(result.success).toBe(true);
   });
 
   it('rejects password without uppercase letter', () => {

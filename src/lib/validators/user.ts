@@ -1,66 +1,18 @@
 import { z } from 'zod';
 
 /**
- * The password floor, owner decision 2026-12-03 (docs/186): 6, down from 10.
- *
- * It is a named constant because the floor was written out FOUR times by hand —
- * here, in `register/page.tsx`'s own local schema, and in the on-screen rule
- * checklist of both the register and reset-password pages — so the screens and
- * the server could disagree about the policy with nothing failing. Lowering it
- * to 6 is what exposed that: changing this line alone leaves the register screen
- * refusing a password the API accepts.
- *
- * Do NOT write the number anywhere else. `password-policy.test.ts` fails the
- * build on a second copy, and asserts by execution that the checklist and the
- * schema accept exactly the same passwords.
- */
-export const PASSWORD_MIN_LENGTH = 6;
-
-/**
- * Max 128 prevents bcrypt DoS (bcrypt truncates at 72 bytes but we cap at 128
- * to avoid wasting memory on hashing enormous payloads).
- */
-export const PASSWORD_MAX_LENGTH = 128;
-
-/**
  * Shared password schema for registration and password reset.
- * Requirements: PASSWORD_MIN_LENGTH+ chars, uppercase, lowercase, digit,
- * PASSWORD_MAX_LENGTH max.
- *
- * ⚠️ Length is NOT the only control on a weak password, and that matters more
- * at 6 than it did at 10: both routes that set a password also call
- * `checkPwnedPassword` (`src/lib/password.ts`) AFTER this schema and BEFORE
- * hashing, so a short password in the HaveIBeenPwned corpus is still refused.
- * That check fails OPEN on timeout by deliberate decision, so it is a
- * mitigation and not a guarantee.
+ * Requirements: 10+ chars, uppercase, lowercase, digit, max 128 chars.
+ * Max 128 prevents bcrypt DoS (bcrypt truncates at 72 bytes but we
+ * cap at 128 to avoid wasting memory on hashing enormous payloads).
  */
 export const passwordSchema = z
   .string()
-  .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
-  .max(PASSWORD_MAX_LENGTH, `Password must be under ${PASSWORD_MAX_LENGTH} characters`)
+  .min(10, 'Password must be at least 10 characters')
+  .max(128, 'Password must be under 128 characters')
   .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
   .regex(/[a-z]/, 'Must contain at least one lowercase letter')
   .regex(/[0-9]/, 'Must contain at least one digit');
-
-/**
- * The on-screen checklist shown live as somebody types, on both the register
- * and the reset-password pages. It lives here, beside `passwordSchema`, because
- * a checklist that disagrees with the schema tells the user a password is fine
- * and then refuses it — or marks a rule unmet for a password that is accepted.
- *
- * This module imports nothing but zod, so a `'use client'` page may import it
- * (the inverse of the `docs/139` §7 trap: a shared value must not live in a
- * client module, and this is not one).
- */
-export const PASSWORD_RULES = [
-  {
-    label: `At least ${PASSWORD_MIN_LENGTH} characters`,
-    test: (v: string) => v.length >= PASSWORD_MIN_LENGTH,
-  },
-  { label: 'One uppercase letter', test: (v: string) => /[A-Z]/.test(v) },
-  { label: 'One lowercase letter', test: (v: string) => /[a-z]/.test(v) },
-  { label: 'One digit', test: (v: string) => /[0-9]/.test(v) },
-] as const;
 
 export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),
