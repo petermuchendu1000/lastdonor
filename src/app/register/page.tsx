@@ -16,26 +16,27 @@ import {
   EnvelopeIcon,
 } from '@heroicons/react/24/outline';
 import { ShieldCheckIcon } from '@heroicons/react/24/solid';
+import { PASSWORD_RULES, passwordSchema } from '@/lib/validators/user';
 
-const registerSchema = z.object({
+/**
+ * The form's own schema, for live client-side feedback. It is deliberately
+ * NOT the server's `registerSchema` — the two differ on name/email handling,
+ * and this one exists to label fields as the user types.
+ *
+ * ⛔ Its password rule MUST be the shared `passwordSchema`, not a local copy.
+ * It was a local copy carrying its own `.min(10)`, so this screen and
+ * `POST /api/auth/register` held two independent password policies: lowering
+ * the floor on the server left this screen still refusing, and the request was
+ * never sent. Renamed from `registerSchema` as well, because two different
+ * schemas under one name is what made the divergence invisible.
+ */
+const registerFormSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
   email: z.string().email('Enter a valid email'),
-  password: z
-    .string()
-    .min(10, 'Must be at least 10 characters')
-    .regex(/[A-Z]/, 'Must contain an uppercase letter')
-    .regex(/[a-z]/, 'Must contain a lowercase letter')
-    .regex(/[0-9]/, 'Must contain a digit'),
+  password: passwordSchema,
 });
 
-type RegisterFormValues = z.infer<typeof registerSchema>;
-
-const PASSWORD_RULES = [
-  { label: 'At least 10 characters', test: (v: string) => v.length >= 10 },
-  { label: 'One uppercase letter', test: (v: string) => /[A-Z]/.test(v) },
-  { label: 'One lowercase letter', test: (v: string) => /[a-z]/.test(v) },
-  { label: 'One digit', test: (v: string) => /[0-9]/.test(v) },
-] as const;
+type RegisterFormValues = z.infer<typeof registerFormSchema>;
 
 export default function RegisterPage() {
   return (
@@ -111,7 +112,7 @@ function RegisterForm() {
     watch,
     formState: { errors },
   } = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(registerFormSchema),
     defaultValues: { name: '', email: '', password: '' },
   });
 
@@ -375,7 +376,11 @@ function RegisterForm() {
                 type="password"
                 autoComplete="new-password"
                 {...register('password')}
-                aria-describedby="password-requirements"
+                aria-describedby={
+                  errors.password
+                    ? 'password-requirements password-error'
+                    : 'password-requirements'
+                }
               />
               <div id="password-requirements" className="mt-2 space-y-1">
                 {PASSWORD_RULES.map((rule) => {
@@ -401,6 +406,23 @@ function RegisterForm() {
                   );
                 })}
               </div>
+              {/*
+                The checklist shows the four rules a user can act on; it does
+                NOT show the 128-character maximum, so without this message a
+                password over the maximum would show every rule green and the
+                form would simply not proceed. That became reachable the moment
+                this screen started validating against the shared
+                `passwordSchema`, which carries `.max()` where the local copy
+                did not — a silent refusal introduced by that fix, so it is
+                fixed here rather than recorded as pre-existing. Matches the
+                name and email fields above, and the reset-password page, both
+                of which already render their message. See docs/186 §5.
+              */}
+              {errors.password && (
+                <p id="password-error" role="alert" className="text-sm text-destructive">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
             <Button type="submit" className="btn-press w-full" disabled={isSubmitting}>

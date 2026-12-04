@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/outline';
-import { passwordSchema } from '@/lib/validators/user';
+import { PASSWORD_RULES, passwordSchema } from '@/lib/validators/user';
 
 const resetSchema = z
   .object({
@@ -21,13 +21,6 @@ const resetSchema = z
     message: 'Passwords do not match',
     path: ['confirmPassword'],
   });
-
-const PASSWORD_RULES = [
-  { label: 'At least 10 characters', test: (v: string) => v.length >= 10 },
-  { label: 'One uppercase letter', test: (v: string) => /[A-Z]/.test(v) },
-  { label: 'One lowercase letter', test: (v: string) => /[a-z]/.test(v) },
-  { label: 'One digit', test: (v: string) => /[0-9]/.test(v) },
-] as const;
 
 type ResetFormValues = z.infer<typeof resetSchema>;
 
