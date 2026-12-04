@@ -248,14 +248,34 @@ behaviour in place** — for the fifth recorded time.
 
 - **Not deployed.** Standing owner instruction. Production is at **v183, Nov 6
   2026** [VERIFIED from `flyctl releases`], which is behind `main`.
-- **No real browser, and no screen reader.** Postgres is not running in this
-  sandbox and production does not resolve from it (`docs/116` §8), so both screens
-  were driven in **jsdom**, not Chromium. The checklist's rendering, contrast and
-  focus behaviour at 390px are unmeasured.
-- **`src/app/login/reset-password/page.tsx` has no test file at all.** Its wiring
-  is held **structurally** — rule 3 requires it to import the shared rules and
-  declare no local copy, and R6 proves that rule fires — and **not by execution**.
-  Nothing drives that form.
+- ✅ **AMENDED 2026-12-04: both screens HAVE now been driven in Chromium**, so
+  the two bullets this section used to carry — *"no real browser … both screens
+  were driven in jsdom"* and *"reset-password has no test file at all … not by
+  execution"* — are superseded. A `next dev` server on a throwaway environment
+  (no database; `/register` and `/login/reset-password` are client forms and
+  neither reads one) was driven at **390px, `isMobile: false`** (`docs/128` §5),
+  capturing seven states. What it establishes, beyond what jsdom could:
+  - The checklist reads **"At least 6 characters"** on **BOTH** screens, so the
+    reset page follows the shared constant **by execution** and not merely by
+    the structural rule. That page still has no test file; it now has a
+    measurement.
+  - At five characters: the length rule alone is unmet and
+    *"Password must be at least 6 characters"* renders **between the checklist
+    and the button**, which is the position `password-policy.test.ts` requires.
+  - At six: every rule green, no message.
+  - **§5's case rendered for real** — 131 characters shows **all four rules
+    green** with *"Password must be under 128 characters"* beneath them. Without
+    the fix this screen is four green ticks and nothing else.
+  - **0px horizontal overflow on all seven states.**
+- ⚠️ Still not measured: **contrast and focus behaviour**, and **no screen
+  reader** was run. And this was `next dev`, whose CSP differs from production
+  by design (`docs/64`), on a build that **production does not carry at all** —
+  v183 predates this change, so a production screenshot of it cannot exist.
+- ⚠️ The driving script first grabbed the **footer newsletter's** email input:
+  `getByLabel('Email')` matches it too, which is `docs/151`'s recorded trap
+  (there a probe read the footer's *Subscribe* as the pay button). Playwright's
+  strict mode refused rather than filling the wrong field; the fields are pinned
+  by id.
 - **No integration or E2E run.** `test:integration` needs a throwaway Postgres,
   which is not running here; the E2E fixture password is 19 characters and
   unaffected either way.
